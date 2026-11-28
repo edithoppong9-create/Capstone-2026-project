@@ -1,3 +1,4 @@
+
 function toEvent(row) {
   if (!row) return undefined;
 
@@ -48,8 +49,51 @@ function toBooking(row) {
   };
 }
 
+function toUser(row) {
+  if (!row) return undefined;
+
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    passwordHash: row.password_hash,
+  };
+}
+
 export function createSQLiteRepository(db) {
   return {
+    async insertUser(user) {
+      db.prepare(`
+        INSERT INTO users (id, name, email, role, password_hash)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(
+        user.id,
+        user.name,
+        user.email,
+        user.role,
+        user.passwordHash
+      );
+
+      return user;
+    },
+
+    async findUserByEmail(email) {
+      const row = db.prepare(
+        'SELECT * FROM users WHERE email = ?'
+      ).get(email);
+
+      return toUser(row);
+    },
+
+    async findUserById(id) {
+      const row = db.prepare(
+        'SELECT * FROM users WHERE id = ?'
+      ).get(id);
+
+      return toUser(row);
+    },
+
     async insertEvent(event) {
       db.prepare(`
         INSERT INTO events (
@@ -111,16 +155,17 @@ export function createSQLiteRepository(db) {
 
       return updated;
     },
-async reserveSeats(id, quantity) {
-  const result = db.prepare(`
-    UPDATE ticket_tiers
-    SET sold = sold + ?
-    WHERE id = ?
-      AND sold + ? <= capacity
-  `).run(quantity, id, quantity);
 
-  return result.changes > 0;
-},
+    async reserveSeats(id, quantity) {
+      const result = db.prepare(`
+        UPDATE ticket_tiers
+        SET sold = sold + ?
+        WHERE id = ?
+          AND sold + ? <= capacity
+      `).run(quantity, id, quantity);
+
+      return result.changes > 0;
+    },
 
     async listEvents() {
       const rows = db.prepare(
@@ -129,7 +174,8 @@ async reserveSeats(id, quantity) {
 
       return rows.map(toEvent);
     },
-        async insertTier(tier) {
+
+    async insertTier(tier) {
       db.prepare(`
         INSERT INTO ticket_tiers (
           id, event_id, name, price_cents, capacity, sold
@@ -224,6 +270,16 @@ async reserveSeats(id, quantity) {
       ).get(reference);
 
       return toBooking(row);
+    },
+
+    async listBookingsForUser(userId) {
+      const rows = db.prepare(`
+        SELECT * FROM bookings
+        WHERE user_id = ?
+        ORDER BY created_at DESC
+      `).all(userId);
+
+      return rows.map(toBooking);
     },
 
     async updateBooking(reference, changes) {

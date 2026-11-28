@@ -16,5 +16,14 @@ export function createDatabase(dbPath = 'data/ticketing.db') {
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(schema);
 
+  const columns = db.prepare('PRAGMA table_info(users)').all();
+  const hasPasswordHash = columns.some(
+    (column) => column.name === 'password_hash'
+  );
+
+  if (!hasPasswordHash) {
+    db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+  }
+
   return db;
 }

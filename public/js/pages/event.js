@@ -1,8 +1,8 @@
 
 import { getEvent, createBooking, pay } from '../api.js';
+import { getUser } from '../session.js';
 import { el } from '../ui.js';
 
-// Get the HTML elements.
 const eventDetails = document.getElementById('event-details');
 const bookingSection = document.getElementById('booking-section');
 const ticketTiers = document.getElementById('ticket-tiers');
@@ -19,13 +19,11 @@ const paymentForm = document.getElementById('payment-form');
 const paymentMessage = document.getElementById('payment-message');
 const eventError = document.getElementById('event-error');
 
-// Store the selected event and booking.
 let currentEvent = null;
 let currentBooking = null;
 let countdownInterval = null;
 let timeRemaining = 300;
 
-// Format ticket prices in Ghana cedis.
 function formatPrice(priceCents) {
   return new Intl.NumberFormat('en-GH', {
     style: 'currency',
@@ -33,7 +31,6 @@ function formatPrice(priceCents) {
   }).format(priceCents / 100);
 }
 
-// Format the event date.
 function formatDate(dateValue) {
   return new Date(dateValue).toLocaleString('en-GH', {
     dateStyle: 'long',
@@ -41,22 +38,18 @@ function formatDate(dateValue) {
   });
 }
 
-// Find the selected ticket tier.
 function getSelectedTier() {
   const selected = document.querySelector(
     'input[name="tierId"]:checked'
   );
 
-  if (!selected) {
-    return null;
-  }
+  if (!selected) return null;
 
   return currentEvent.tiers.find(
     (tier) => tier.id === selected.value
   );
 }
 
-// Calculate and display the booking total.
 function updateBookingTotal() {
   const tier = getSelectedTier();
   const quantity = Number(quantityInput.value);
@@ -76,7 +69,6 @@ function updateBookingTotal() {
     `Total: ${formatPrice(tier.priceCents * quantity)}`;
 }
 
-// Display the event details.
 function displayEvent(event) {
   eventDetails.replaceChildren();
 
@@ -88,16 +80,10 @@ function displayEvent(event) {
   const detailsCard = el('div', {
     className: 'event-details-card',
   }, [
-    el('p', {
-      className: 'eyebrow',
-    }, event.city),
-
+    el('p', { className: 'eyebrow' }, event.city),
     el('h1', {}, event.title),
-
     el('p', {}, `Venue: ${event.venue}`),
-
     el('p', {}, `Date: ${formatDate(event.startsAt)}`),
-
     el('p', {}, `${availableTickets} tickets available`),
   ]);
 
@@ -105,10 +91,27 @@ function displayEvent(event) {
 
   displayTicketTiers(event);
 
+  const user = getUser();
+
+  if (!user) {
+    bookingMessage.replaceChildren(
+      el('p', {}, 'Please log in as an attendee to book tickets.'),
+      el('a', {
+        className: 'button',
+        href: './login.html',
+      }, 'Log in')
+    );
+
+    bookButton.disabled = true;
+  } else if (user.role !== 'attendee') {
+    bookingMessage.textContent =
+      'Only attendee accounts can book tickets.';
+    bookButton.disabled = true;
+  }
+
   bookingSection.hidden = false;
 }
 
-// Display ticket categories and availability.
 function displayTicketTiers(event) {
   ticketTiers.replaceChildren();
 
@@ -158,14 +161,14 @@ function displayTicketTiers(event) {
 
     firstRadio.checked = true;
   } else {
-    bookingMessage.textContent = 'All tickets for this event are sold out.';
+    bookingMessage.textContent =
+      'All tickets for this event are sold out.';
     bookButton.disabled = true;
   }
 
   updateBookingTotal();
 }
 
-// Start the five-minute checkout countdown.
 function startCountdown() {
   clearInterval(countdownInterval);
 
@@ -183,12 +186,13 @@ function startCountdown() {
       paymentMessage.textContent =
         'Your checkout time has expired. Please start a new booking.';
 
-      paymentForm.querySelector('button[type="submit"]').disabled = true;
+      paymentForm.querySelector(
+        'button[type="submit"]'
+      ).disabled = true;
     }
   }, 1000);
 }
 
-// Display the remaining countdown time.
 function updateCountdownDisplay() {
   const minutes = Math.floor(timeRemaining / 60);
   const seconds = timeRemaining % 60;
@@ -197,7 +201,6 @@ function updateCountdownDisplay() {
     `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-// Handle ticket booking.
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -205,6 +208,16 @@ bookingForm.addEventListener('submit', async (event) => {
   bookButton.disabled = true;
 
   try {
+    const user = getUser();
+
+    if (!user) {
+      throw new Error('Please log in before booking tickets.');
+    }
+
+    if (user.role !== 'attendee') {
+      throw new Error('Only attendee accounts can book tickets.');
+    }
+
     const tier = getSelectedTier();
     const quantity = Number(quantityInput.value);
 
@@ -212,11 +225,7 @@ bookingForm.addEventListener('submit', async (event) => {
       throw new Error('Please select an available ticket.');
     }
 
-    if (
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 10
-    ) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       throw new Error('Choose between 1 and 10 tickets.');
     }
 
@@ -243,10 +252,8 @@ bookingForm.addEventListener('submit', async (event) => {
   }
 });
 
-// Update the total when the quantity changes.
 quantityInput.addEventListener('input', updateBookingTotal);
 
-// Handle mock card payments.
 paymentForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -267,7 +274,6 @@ paymentForm.addEventListener('submit', async (event) => {
   try {
     const cardNumber = document.getElementById('card-number').value;
 
-    // These are demonstration card numbers only.
     let paymentToken;
 
     if (cardNumber === '4242424242424242') {
@@ -295,13 +301,10 @@ paymentForm.addEventListener('submit', async (event) => {
   } catch (error) {
     paymentMessage.className = 'error-message';
     paymentMessage.textContent = error.message;
-
-    // Allow another attempt after a declined payment.
     paymentButton.disabled = false;
   }
 });
 
-// Load the selected event using its ID in the URL.
 async function initializeEventPage() {
   const params = new URLSearchParams(window.location.search);
   const eventId = params.get('id');
@@ -311,8 +314,11 @@ async function initializeEventPage() {
     return;
   }
 
+  eventError.textContent = 'Loading event...';
+
   try {
     currentEvent = await getEvent(eventId);
+    eventError.textContent = '';
     displayEvent(currentEvent);
   } catch (error) {
     eventError.textContent = error.message;

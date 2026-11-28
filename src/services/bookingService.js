@@ -1,5 +1,6 @@
 import { DomainError } from '../domain/errors.js';
 import { newId, newReference } from '../domain/ids.js';
+import { assertTransition } from '../domain/bookingStateMachine.js';
 import {
   requireQuantity,
   requireText,
@@ -15,12 +16,8 @@ export function createBookingService(repository, paymentGateway) {
   async function getOwnedBooking(reference, userId) {
     const booking = await repository.findBookingByReference(reference);
 
-    if (!booking) {
+    if (!booking || booking.userId !== userId) {
       throw new DomainError('NOT_FOUND', 'Booking not found');
-    }
-
-    if (booking.userId !== userId) {
-      throw new DomainError('FORBIDDEN', 'You do not own this booking');
     }
 
     return booking;
@@ -42,12 +39,16 @@ export function createBookingService(repository, paymentGateway) {
       if (!tier || tier.eventId !== event.id) {
         throw new DomainError('NOT_FOUND', 'Ticket tier not found');
       }
+
       const reserved = await repository.reserveSeats(tier.id, quantity);
+
       if (!reserved) {
         throw new DomainError('SOLD_OUT', 'Not enough tickets available');
       }
+
       const reference = newReference();
       const totalCents = tier.priceCents * quantity;
+
       const booking = {
         id: newId(),
         reference,
@@ -67,9 +68,18 @@ export function createBookingService(repository, paymentGateway) {
       return toPublicBooking(booking);
     },
 
+    async listBookingsForUser(userId) {
+      const actorId = requireActor(userId);
+
+      const bookings = await repository.listBookingsForUser(actorId);
+
+      return bookings.map(toPublicBooking);
+    },
+
     async getBooking(reference, userId) {
       const actorId = requireActor(userId);
       const booking = await getOwnedBooking(reference, actorId);
+
       return toPublicBooking(booking);
     },
 

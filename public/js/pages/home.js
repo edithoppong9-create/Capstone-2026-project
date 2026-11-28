@@ -2,7 +2,6 @@
 import { listEvents } from '../api.js';
 import { el } from '../ui.js';
 
-// Get the HTML elements we need.
 const filtersForm = document.getElementById('filters-form');
 const searchInput = document.getElementById('search');
 const citySelect = document.getElementById('city');
@@ -13,8 +12,6 @@ const eventsList = document.getElementById('events-list');
 const eventCount = document.getElementById('event-count');
 const errorMessage = document.getElementById('error-message');
 
-// Format ticket prices in Ghana cedis.
-// For example, 250000 pesewas becomes GH₵2,500.00.
 function formatPrice(priceCents) {
   return new Intl.NumberFormat('en-GH', {
     style: 'currency',
@@ -22,7 +19,6 @@ function formatPrice(priceCents) {
   }).format(priceCents / 100);
 }
 
-// Format an event date for display.
 function formatDate(dateValue) {
   return new Date(dateValue).toLocaleString('en-GH', {
     dateStyle: 'long',
@@ -30,18 +26,16 @@ function formatDate(dateValue) {
   });
 }
 
-// Create a card for one event.
 function createEventCard(event) {
-  const cheapestPrice = Math.min(
-    ...event.tiers.map((tier) => tier.priceCents)
-  );
+  const prices = event.tiers.map((tier) => tier.priceCents);
+  const cheapestPrice = Math.min(...prices);
 
   const availableTickets = event.tiers.reduce(
     (total, tier) => total + tier.seatsLeft,
     0
   );
 
-  const card = el('article', {
+  return el('article', {
     className: 'event-card',
   }, [
     el('h3', {}, event.title),
@@ -67,11 +61,8 @@ function createEventCard(event) {
       href: `./event.html?id=${encodeURIComponent(event.id)}`,
     }, 'View event'),
   ]);
-
-  return card;
 }
 
-// Display the events on the page.
 function displayEvents(events) {
   eventsList.replaceChildren();
 
@@ -94,24 +85,25 @@ function displayEvents(events) {
     `${events.length} ${events.length === 1 ? 'event' : 'events'} found`;
 }
 
-// Fill the city dropdown using the available events.
 async function loadCities() {
   const events = await listEvents();
 
   const cities = [...new Set(events.map((event) => event.city))].sort();
 
+  citySelect.replaceChildren(
+    el('option', { value: '' }, 'All cities')
+  );
+
   cities.forEach((city) => {
     citySelect.appendChild(
-      el('option', {
-        value: city,
-      }, city)
+      el('option', { value: city }, city)
     );
   });
 }
 
-// Read the filter values and request matching events.
 async function loadEvents() {
   errorMessage.textContent = '';
+  eventCount.textContent = 'Loading events...';
 
   try {
     const criteria = {
@@ -120,7 +112,6 @@ async function loadEvents() {
       sortBy: sortSelect.value,
     };
 
-    // Convert the maximum price into pesewas.
     if (maxPriceInput.value !== '') {
       const price = Number(maxPriceInput.value);
 
@@ -141,16 +132,13 @@ async function loadEvents() {
   }
 }
 
-// Search and filter whenever the user changes a control.
 filtersForm.addEventListener('input', loadEvents);
 filtersForm.addEventListener('change', loadEvents);
 
-// Clear filters and reload all events.
 filtersForm.addEventListener('reset', () => {
   setTimeout(loadEvents, 0);
 });
 
-// Start the homepage.
 async function initializeHomePage() {
   try {
     await loadCities();
