@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage your events on Evently.">
+  <title>Organizer Dashboard | Evently</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/pages/organizer.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="logo" href="./index.html">Evently</a>
+      <nav aria-label="Main navigation">
+        <a href="./index.html">Home</a>
+        <a href="./organizer.html">Dashboard</a>
+        <a href="./login.html">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Evently for organizers</p>
+      <h1>Organizer Dashboard</h1>
+      <p>Create events, manage ticket types and publish your events.</p>
+    </section>
+
+    <section class="events-section">
+      <h2>Create an event</h2>
+
+      <form id="event-form" class="filters">
+        <div class="form-group">
+          <label for="event-title">Event name</label>
+          <input type="text" id="event-title" name="title" required>
+        </div>
+
+        <div class="form-group">
+          <label for="event-city">City</label>
+          <input type="text" id="event-city" name="city" required>
+        </div>
+
+        <div class="form-group">
+          <label for="event-venue">Venue</label>
+          <input type="text" id="event-venue" name="venue" required>
+        </div>
+
+        <div class="form-group">
+          <label for="event-date">Event date and time</label>
+          <input type="datetime-local" id="event-date" name="startsAt" required>
+        </div>
+
+        <button type="submit" class="button">Create event</button>
+      </form>
+
+      <p id="event-message" role="alert" aria-live="polite"></p>
+    </section>
+
+    <section class="events-section">
+      <h2>Add a ticket type</h2>
+
+      <form id="tier-form" class="filters">
+        <div class="form-group">
+          <label for="tier-event-id">Event ID</label>
+          <input type="text" id="tier-event-id" name="eventId" required>
+        </div>
+
+        <div class="form-group">
+          <label for="tier-name">Ticket type</label>
+          <input type="text" id="tier-name" name="name" placeholder="General Admission" required>
+        </div>
+
+        <div class="form-group">
+          <label for="tier-price">Ticket price (GHS)</label>
+          <input type="number" id="tier-price" name="price" min="0" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+          <label for="tier-capacity">Available tickets</label>
+          <input type="number" id="tier-capacity" name="capacity" min="1" step="1" required>
+        </div>
+
+        <button type="submit" class="button">Add ticket type</button>
+      </form>
+
+      <p id="tier-message" role="alert" aria-live="polite"></p>
+    </section>
+
+    <section class="events-section">
+      <h2>Publish an event</h2>
+
+      <form id="publish-form" class="filters">
+        <div class="form-group">
+          <label for="publish-event-id">Event ID</label>
+          <input type="text" id="publish-event-id" name="eventId" required>
+        </div>
+
+        <button type="submit" class="button">Publish event</button>
+      </form>
+
+      <p id="publish-message" role="alert" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Evently. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>

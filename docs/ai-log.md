@@ -88,3 +88,19 @@
 **Booking and payment checks:** Successfully created a booking and displayed the booking summary and five-minute countdown. Tested a declined mock payment and confirmed that an error appeared and another attempt was allowed. Retried with the successful test card and received a payment confirmation with a booking reference.
 
 **What I learned:** I learned how the frontend uses JavaScript modules to separate responsibilities, how DOM elements can be created safely using `textContent` and DOM methods, and how an API module can keep data access separate from page logic. I also learned how forms, event listeners, and asynchronous functions support the booking and payment process.
+
+## Build 7 — Login, roles, private data, and connected frontend
+
+**What I asked:** I used AI guidance to add user registration and login, password security, role-based access, private booking and event ownership checks, and connect the frontend to the real backend API.
+
+**What came back:** Guidance for password hashing using Node.js crypto, signed authentication tokens, authentication routes and services, authorization guards, frontend session handling, login and signup forms, an attendee tickets page, and an organizer dashboard.
+
+**What I changed:** Added `src/lib/password.js`, `src/lib/token.js`, `src/services/authService.js`, `src/routes/auth.js`, and `src/http/guards.js`. Updated the database schema and connection, SQLite repository, HTTP routes, application setup, server, booking service, and package configuration. Replaced the mock frontend API with real API requests and added `public/js/session.js`, `public/login.html`, `public/tickets.html`, `public/organizer.html`, and their JavaScript page files. Updated the homepage, event page, and stylesheet.
+
+**Verification:** Tested signup, login, duplicate email handling, incorrect passwords, valid tokens, invalid tokens, and expired tokens. Confirmed that an attendee cannot create events and that one attendee cannot access another attendee's booking. Also checked that one organizer cannot modify another organizer's event.
+
+**Automated tests:** Added `test/auth.test.js`. The authentication tests passed, and `npm test` passed all 43 tests with no failures.
+
+**Browser checks:** Created an organizer account and an attendee account through the website. Used the organizer dashboard to create and publish MedLab Ghana Conference 2027 at Korle Bu Teaching Hospital and add a General Admission ticket type. Logged in as an attendee, booked a ticket, completed the mock payment, and confirmed that the paid booking appeared under My Tickets. The booking reference was `WTBAXM5K`.
+
+**What I learned:** I learned how passwords can be hashed instead of stored as plain text, how signed tokens are used to identify logged-in users, and why the backend must check user roles and ownership. I also learned how the frontend can store a login session and communicate with a real API instead of relying on mock data.
