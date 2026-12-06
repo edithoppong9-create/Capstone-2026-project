@@ -120,3 +120,16 @@
 **Maintenance check:** Confirmed that the server runs the booking and waitlist expiry tasks at startup and repeats them every 60 seconds.
 
 **What I learned:** I learned how refund rules can be calculated using the time remaining before an event, how released tickets can be offered in FIFO order, and how timed offers and unpaid bookings can be expired automatically. I also learned how automated tests and browser checks help verify that different parts of a booking system work together.
+## Build 9 — Signed tickets, staff check-in, and security
+
+**What I asked:** I used AI guidance to implement signed ticket tokens, staff check-in, protection against forged and repeated scans, security headers, rate limiting, and automated CI testing.
+
+**What came back:** Guidance for creating HMAC-SHA256 ticket tokens, verifying ticket authenticity, recording check-in times, preventing duplicate check-ins, restricting check-in to staff, adding security headers and rate limits, and configuring GitHub Actions.
+
+**What I changed:** Added `src/lib/ticketToken.js`, `src/services/checkinService.js`, `src/http/securityHeaders.js`, and `src/lib/rateLimit.js`. Updated the database schema and connection, repositories, booking service, HTTP routes, authentication routes, server, and frontend. Added a staff check-in page, displayed signed ticket codes on the attendee tickets page, added `.env.example`, `docs/security-checklist.md`, and `.github/workflows/ci.yml`.
+
+**Verification:** `npm test` passed all 88 tests. Tests cover valid, edited, and forged ticket tokens, wrong-event check-in, cancelled bookings, duplicate check-ins, simultaneous check-in attempts, and access restrictions for attendees. Also checked the frontend JavaScript files with `node --check`.
+
+**What AI got wrong:** The instructions expected a vendored QR library at `public/js/qr.js`, but that file was not present in the supplied course repository or the project files we checked. Rather than inventing a QR encoder or adding an outside dependency, I kept the signed ticket code and staff paste-in check-in workflow. QR image generation and camera scanning remain incomplete.
+
+**What I learned:** I learned how HMAC signatures can help detect altered ticket data, why secrets must be kept separate, how database updates can prevent two simultaneous check-ins, and how security headers, rate limits, and automated tests help protect an application. I also learned to verify that required files and tools actually exist instead of assuming AI instructions are always correct.
