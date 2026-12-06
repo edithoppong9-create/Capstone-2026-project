@@ -104,3 +104,19 @@
 **Browser checks:** Created an organizer account and an attendee account through the website. Used the organizer dashboard to create and publish MedLab Ghana Conference 2027 at Korle Bu Teaching Hospital and add a General Admission ticket type. Logged in as an attendee, booked a ticket, completed the mock payment, and confirmed that the paid booking appeared under My Tickets. The booking reference was `WTBAXM5K`.
 
 **What I learned:** I learned how passwords can be hashed instead of stored as plain text, how signed tokens are used to identify logged-in users, and why the backend must check user roles and ownership. I also learned how the frontend can store a login session and communicate with a real API instead of relying on mock data.
+
+## Build 8 — Refunds, waitlist, booking expiry, and maintenance
+
+**What I asked:** I used AI guidance to implement refund calculations, booking cancellation, FIFO waitlist offers, offer expiry, unpaid booking expiry, and the frontend changes required for these features.
+
+**What came back:** Guidance for implementing refund policies, releasing reserved seats, offering available tickets to the next attendee, accepting waitlist offers, expiring unpaid bookings, and displaying refund information and waitlist offers in the frontend.
+
+**What I changed:** Updated the booking and waitlist services, refund policy, booking state management, database repositories, HTTP routes, server maintenance job, and frontend API and page files. Added and updated automated tests for refunds, cancellations, waitlist processing, and booking expiry.
+
+**Verification:** `npm test` passed all 76 tests with no failures. The tests covered full and partial refunds, no-refund boundaries, cancelling a booking twice, FIFO waitlist ordering, expired offers passing to the next attendee, and unpaid booking expiry.
+
+**Browser checks:** Created a test event with one ticket available. One attendee booked and paid for the ticket, while a second attendee joined the waitlist. After the first attendee cancelled and received a refund, the available ticket was offered to the second attendee. The second attendee accepted the offer, received a booking reference, and successfully completed the mock payment.
+
+**Maintenance check:** Confirmed that the server runs the booking and waitlist expiry tasks at startup and repeats them every 60 seconds.
+
+**What I learned:** I learned how refund rules can be calculated using the time remaining before an event, how released tickets can be offered in FIFO order, and how timed offers and unpaid bookings can be expired automatically. I also learned how automated tests and browser checks help verify that different parts of a booking system work together.

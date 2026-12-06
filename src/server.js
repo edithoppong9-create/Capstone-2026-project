@@ -1,3 +1,4 @@
+
 import { createApp } from './http/app.js';
 import { createRouter } from './http/router.js';
 import { registerApiRoutes } from './http/routes.js';
@@ -8,6 +9,7 @@ import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 
 import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
+import { createWaitlistService } from './services/waitlistService.js';
 import { createAuthService } from './services/authService.js';
 
 import { config } from './config.js';
@@ -21,7 +23,15 @@ const repository = createSQLiteRepository(db);
 const paymentGateway = createMockPaymentGateway();
 
 const eventService = createEventService(repository);
-const bookingService = createBookingService(repository, paymentGateway);
+
+const waitlistService = createWaitlistService(repository);
+
+const bookingService = createBookingService(
+  repository,
+  paymentGateway,
+  { waitlistService }
+);
+
 const authService = createAuthService(repository);
 
 const router = createRouter();
@@ -30,11 +40,23 @@ registerApiRoutes(
   router,
   eventService,
   bookingService,
-  authService
+  authService,
+  waitlistService
 );
 
 const server = createApp({ router });
 
+async function runMaintenance() {
+  await bookingService.expirePendingBookings();
+  await waitlistService.expireOffers();
+}
+
 server.listen(config.port, () => {
   console.log(`Ticketing API running at http://localhost:${config.port}`);
+
+  runMaintenance().catch(console.error);
+
+  setInterval(() => {
+    runMaintenance().catch(console.error);
+  }, 60 * 1000);
 });

@@ -157,9 +157,45 @@ export async function getBooking(reference) {
   return request(`/api/bookings/${encodeURIComponent(reference)}`);
 }
 
+export async function getRefundPreview(reference) {
+  return request(
+    `/api/bookings/${encodeURIComponent(reference)}/refund-preview`
+  );
+}
+
 export async function cancelBooking(reference) {
   return request(
     `/api/bookings/${encodeURIComponent(reference)}/cancel`,
+    { method: 'POST' }
+  );
+}
+
+export async function joinWaitlist(tierId, quantity) {
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) {
+    throw createApiError(
+      'VALIDATION',
+      'Quantity must be a whole number between 1 and 10'
+    );
+  }
+
+  return request(
+    `/api/tiers/${encodeURIComponent(tierId)}/waitlist`,
+    {
+      method: 'POST',
+      body: { quantity },
+    }
+  );
+}
+
+export async function getMyWaitlist(tierId) {
+  return request(
+    `/api/tiers/${encodeURIComponent(tierId)}/waitlist`
+  );
+}
+
+export async function acceptWaitlistOffer(entryId) {
+  return request(
+    `/api/waitlist/${encodeURIComponent(entryId)}/accept`,
     { method: 'POST' }
   );
 }
