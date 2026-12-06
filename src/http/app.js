@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createRouter } from './router.js';
 import { DomainError } from '../domain/errors.js';
+import { applySecurityHeaders } from './securityHeaders.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(currentDirectory, '../../public');
@@ -30,9 +31,9 @@ function sendJson(response, statusCode, data) {
   response.end(JSON.stringify(data));
 }
 
-function sendError(response, statusCode, code, message) {
+function sendError(response, statusCode, code, message, details = {}) {
   sendJson(response, statusCode, {
-    error: { code, message },
+    error: { code, message, ...details },
   });
 }
 
@@ -54,6 +55,9 @@ const ERROR_STATUS = {
   EMAIL_TAKEN: 409,
   REFUND_FAILED: 502,
   EVENT_STARTED: 409,
+  ALREADY_CHECKED_IN: 409,
+  INVALID_TICKET: 400,
+  WRONG_EVENT: 403,
 };
 
 async function readJsonBody(request) {
@@ -134,7 +138,9 @@ export function createApp({ router = createRouter() } = {}) {
   });
 
   return createServer(async (request, response) => {
-    try {
+  applySecurityHeaders(response);
+
+  try {
       const url = new URL(request.url, 'http://localhost');
       const { pathname } = url;
 
@@ -206,6 +212,7 @@ export function createApp({ router = createRouter() } = {}) {
           statusCode === 500
             ? 'An internal server error occurred.'
             : error.message,
+            error.details,
         );
         return;
       }

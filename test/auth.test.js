@@ -376,3 +376,34 @@ test('attendees cannot read another attendee booking', async () => {
   assert.equal(result.status, 404);
   assert.equal(result.data.error.code, 'NOT_FOUND');
 });
+test('attendees cannot check in tickets', async () => {
+  const signup = await request(
+    '/api/auth/signup',
+    {
+      method: 'POST',
+      ...jsonOptions({
+        name: 'Check-in Attendee',
+        email: 'checkin-attendee@example.com',
+        password: 'TestPass123!',
+        role: 'attendee',
+      }),
+    }
+  );
+
+  const result = await request(
+    '/api/checkin',
+    {
+      method: 'POST',
+      ...jsonOptions(
+        {
+          token: 'not-a-real-ticket',
+          eventId: 'test-event',
+        },
+        signup.data.token
+      ),
+    }
+  );
+
+  assert.equal(result.status, 403);
+  assert.equal(result.data.error.code, 'FORBIDDEN');
+});

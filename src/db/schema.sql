@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     cancelled_at TEXT,
     refund_amount_cents INTEGER NOT NULL DEFAULT 0,
     refunded_at TEXT,
+    checked_in_at TEXT,
     FOREIGN KEY (event_id) REFERENCES events(id),
     FOREIGN KEY (tier_id) REFERENCES ticket_tiers(id),
     FOREIGN KEY (user_id) REFERENCES users(id)

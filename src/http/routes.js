@@ -1,6 +1,7 @@
 
 import { requireUser, requireRole } from './guards.js';
 import { registerAuthRoutes } from '../routes/auth.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 
 function sendJson(response, statusCode, data) {
   response.writeHead(statusCode, {
@@ -22,8 +23,16 @@ export function registerApiRoutes(
   eventService,
   bookingService,
   authService,
-  waitlistService
+  waitlistService,
+  checkinService
 ) {
+  const isCheckinRateLimited = createRateLimiter({
+    limit: 20,
+    windowMs: 60 * 1000,
+  });
+
+  // Your existing routes continue below...
+
   // Signup, login and current-user routes
   registerAuthRoutes(router, authService, requireUser);
 
@@ -211,5 +220,28 @@ router.get(
     );
 
     sendJson(response, 201, booking);
+  });
+  
+  // Staff only: check in a paid ticket
+    router.post('/api/checkin', async (request, response) => {
+    const ip = request.socket.remoteAddress || 'unknown';
+
+    if (isCheckinRateLimited(ip)) {
+      sendJson(response, 429, {
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many check-in attempts. Please try again later.',
+        },
+      });
+      return;
+    }
+
+    requireRole(requireUser(request), 'staff');
+    const result = await checkinService.checkIn({
+      token: request.body.token,
+      eventId: request.body.eventId,
+    });
+
+    sendJson(response, 200, result);
   });
 }

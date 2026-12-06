@@ -41,6 +41,29 @@ function createBookingCard(booking) {
     : 'Total: Not available';
 
   card.append(reference, status, quantity, total);
+    if (booking.status === 'paid' && booking.ticketToken) {
+    const ticketLabel = document.createElement('p');
+    ticketLabel.textContent = 'Your signed ticket code:';
+
+    const ticketCode = document.createElement('code');
+    ticketCode.textContent = booking.ticketToken;
+
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button';
+    copyButton.className = 'button';
+    copyButton.textContent = 'Copy ticket code';
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(booking.ticketToken);
+        showMessage('Ticket code copied successfully.');
+      } catch {
+        showMessage('Could not copy the ticket code. Please select and copy it manually.', true);
+      }
+    });
+
+    card.append(ticketLabel, ticketCode, copyButton);
+  }
 
   if (booking.status === 'paid' || booking.status === 'pending') {
     const cancelButton = document.createElement('button');
