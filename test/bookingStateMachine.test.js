@@ -24,6 +24,13 @@ test('allows pending to cancelled', () => {
   );
 });
 
+test('allows pending to expired', () => {
+  assert.equal(
+    canTransition(BOOKING_STATES.PENDING, BOOKING_STATES.EXPIRED),
+    true,
+  );
+});
+
 test('allows paid to checked_in', () => {
   assert.equal(
     canTransition(BOOKING_STATES.PAID, BOOKING_STATES.CHECKED_IN),
@@ -49,6 +56,7 @@ test('rejects every illegal booking state transition', () => {
   const allowedTransitions = [
     [BOOKING_STATES.PENDING, BOOKING_STATES.PAID],
     [BOOKING_STATES.PENDING, BOOKING_STATES.CANCELLED],
+    [BOOKING_STATES.PENDING, BOOKING_STATES.EXPIRED],
     [BOOKING_STATES.PAID, BOOKING_STATES.CHECKED_IN],
     [BOOKING_STATES.PAID, BOOKING_STATES.REFUNDED],
     [BOOKING_STATES.PAID, BOOKING_STATES.CANCELLED],

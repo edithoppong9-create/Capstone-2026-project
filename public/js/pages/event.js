@@ -1,5 +1,12 @@
+import {
+  getEvent,
+  createBooking,
+  pay,
+  joinWaitlist,
+  getMyWaitlist,
+  acceptWaitlistOffer,
+} from '../api.js';
 
-import { getEvent, createBooking, pay } from '../api.js';
 import { getUser } from '../session.js';
 import { el } from '../ui.js';
 
@@ -69,6 +76,129 @@ function updateBookingTotal() {
     `Total: ${formatPrice(tier.priceCents * quantity)}`;
 }
 
+async function handleJoinWaitlist(tier, button, message) {
+  const user = getUser();
+
+  if (!user) {
+    message.textContent =
+      'Please log in as an attendee to join the waitlist.';
+
+    return;
+  }
+
+  if (user.role !== 'attendee') {
+    message.textContent =
+      'Only attendee accounts can join the waitlist.';
+
+    return;
+  }
+
+  const quantity = Number(quantityInput.value);
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    message.textContent = 'Choose between 1 and 10 tickets.';
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = 'Joining waitlist...';
+
+  try {
+    await joinWaitlist(tier.id, quantity);
+
+    message.className = 'success-message';
+    message.textContent =
+      'You have successfully joined the waitlist. We will notify you when a ticket is offered.';
+    button.textContent = 'Joined waitlist';
+  } catch (error) {
+    message.className = 'error-message';
+    message.textContent = error.message;
+    button.disabled = false;
+  }
+}
+async function displayWaitlistOffer(tier, tierCard) {
+  const user = getUser();
+
+  if (!user || user.role !== 'attendee') return;
+
+  try {
+    const result = await getMyWaitlist(tier.id);
+    const entries = result.entries || [];
+
+    const offeredEntry = entries.find(
+      (entry) => entry.status === 'offered'
+    );
+
+    if (!offeredEntry) return;
+
+    const offerMessage = el('p', {
+      className: 'success-message',
+      role: 'status',
+    }, 'A ticket has been offered to you!');
+
+    const countdown = el('p', {
+      className: 'waitlist-countdown',
+    });
+
+    const acceptButton = el('button', {
+      type: 'button',
+      className: 'button',
+    }, 'Accept ticket offer');
+
+    let interval;
+
+    function updateOfferCountdown() {
+      const remaining = new Date(
+        offeredEntry.offerExpiresAt
+      ).getTime() - Date.now();
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        countdown.textContent = 'This offer has expired.';
+        acceptButton.disabled = true;
+        return;
+      }
+
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+
+      countdown.textContent =
+        `Time remaining: ${minutes}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    acceptButton.addEventListener('click', async () => {
+      acceptButton.disabled = true;
+      offerMessage.textContent = 'Accepting your ticket offer...';
+
+      try {
+        const booking = await acceptWaitlistOffer(offeredEntry.id);
+
+        clearInterval(interval);
+
+        offerMessage.textContent =
+          `Offer accepted! Your booking reference is ${booking.reference}.`;
+
+        countdown.textContent =
+          'Your ticket is reserved. Complete payment in My Tickets or the booking page.';
+      } catch (error) {
+        offerMessage.textContent = error.message;
+        acceptButton.disabled = false;
+      }
+    });
+
+    tierCard.append(
+      offerMessage,
+      countdown,
+      acceptButton
+    );
+
+    updateOfferCountdown();
+    interval = setInterval(updateOfferCountdown, 1000);
+  } catch (error) {
+    console.error('Could not check waitlist offer:', error);
+  }
+}
+
 function displayEvent(event) {
   eventDetails.replaceChildren();
 
@@ -126,6 +256,11 @@ function displayTicketTiers(event) {
       onChange: updateBookingTotal,
     });
 
+    const tierMessage = el('p', {
+      className: 'waitlist-message',
+      role: 'status',
+    });
+
     const tierCard = el('div', {
       className: soldOut
         ? 'ticket-tier sold-out-tier'
@@ -145,9 +280,21 @@ function displayTicketTiers(event) {
         radio,
         soldOut ? 'Sold out' : 'Select this ticket',
       ]),
-    ]);
 
+      ...(soldOut ? [
+        el('button', {
+          type: 'button',
+          className: 'button',
+          onClick: (event) => {
+            handleJoinWaitlist(tier, event.currentTarget, tierMessage);
+          },
+        }, 'Join waitlist'),
+      ] : []),
+
+      ...(soldOut ? [tierMessage] : []),
+    ]);
     ticketTiers.appendChild(tierCard);
+    displayWaitlistOffer(tier, tierCard);
   });
 
   const firstAvailable = event.tiers.find(
@@ -162,7 +309,7 @@ function displayTicketTiers(event) {
     firstRadio.checked = true;
   } else {
     bookingMessage.textContent =
-      'All tickets for this event are sold out.';
+      'All tickets for this event are sold out. You can join a waitlist for a sold-out ticket tier.';
     bookButton.disabled = true;
   }
 

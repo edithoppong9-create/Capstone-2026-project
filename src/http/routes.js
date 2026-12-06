@@ -1,3 +1,4 @@
+
 import { requireUser, requireRole } from './guards.js';
 import { registerAuthRoutes } from '../routes/auth.js';
 
@@ -20,7 +21,8 @@ export function registerApiRoutes(
   router,
   eventService,
   bookingService,
-  authService
+  authService,
+  waitlistService
 ) {
   // Signup, login and current-user routes
   registerAuthRoutes(router, authService, requireUser);
@@ -41,15 +43,18 @@ export function registerApiRoutes(
   router.get('/api/events', async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const criteria = Object.fromEntries(url.searchParams.entries());
+
     if (criteria.maxPriceCents !== undefined) {
-       criteria.maxPriceCents = Number(criteria.maxPriceCents);
-      }
+      criteria.maxPriceCents = Number(criteria.maxPriceCents);
+    }
+
     if (criteria.onlyAvailable !== undefined) {
-        criteria.onlyAvailable = criteria.onlyAvailable === 'true';
-      }
-      const events = await eventService.searchPublishedEvents(criteria);
-      sendJson(response, 200, events);
-    });
+      criteria.onlyAvailable = criteria.onlyAvailable === 'true';
+    }
+
+    const events = await eventService.searchPublishedEvents(criteria);
+    sendJson(response, 200, events);
+  });
 
   // Public: view an event
   router.get('/api/events/:id', async (request, response, params) => {
@@ -144,6 +149,21 @@ export function registerApiRoutes(
     sendJson(response, 200, booking);
   });
 
+  // Attendees only: preview the refund before cancelling
+router.get(
+  '/api/bookings/:reference/refund-preview',
+  async (request, response, params) => {
+    const user = requireRole(requireUser(request), 'attendee');
+
+    const preview = await bookingService.previewCancellation(
+      params.reference,
+      user.sub
+    );
+
+    sendJson(response, 200, preview);
+  }
+);
+
   // Attendees only: cancel their own booking
   router.post('/api/bookings/:reference/cancel', async (request, response, params) => {
     const user = requireRole(requireUser(request), 'attendee');
@@ -154,5 +174,42 @@ export function registerApiRoutes(
     );
 
     sendJson(response, 200, booking);
+  });
+
+  // Attendees only: join a ticket tier's waitlist
+  router.post('/api/tiers/:tierId/waitlist', async (request, response, params) => {
+    const user = requireRole(requireUser(request), 'attendee');
+
+    const entry = await waitlistService.joinWaitlist(
+      params.tierId,
+      request.body.quantity,
+      user.sub
+    );
+
+    sendJson(response, 201, entry);
+  });
+
+  // Attendees only: view their own waitlist entries for a tier
+  router.get('/api/tiers/:tierId/waitlist', async (request, response, params) => {
+    const user = requireRole(requireUser(request), 'attendee');
+
+    const entries = await waitlistService.getWaitlist(
+      params.tierId,
+      user.sub
+    );
+
+    sendJson(response, 200, { entries });
+  });
+
+  // Attendees only: accept their own waitlist offer
+  router.post('/api/waitlist/:entryId/accept', async (request, response, params) => {
+    const user = requireRole(requireUser(request), 'attendee');
+
+    const booking = await waitlistService.acceptOffer(
+      params.entryId,
+      user.sub
+    );
+
+    sendJson(response, 201, booking);
   });
 }

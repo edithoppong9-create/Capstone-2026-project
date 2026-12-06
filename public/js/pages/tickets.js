@@ -1,5 +1,11 @@
 
-import { getCurrentUser, listMyBookings } from '../api.js';
+import {
+  getCurrentUser,
+  listMyBookings,
+  getRefundPreview,
+  cancelBooking,
+} from '../api.js';
+
 import { clearSession } from '../session.js';
 
 const ticketsMessage = document.querySelector('#tickets-message');
@@ -8,6 +14,10 @@ const ticketsList = document.querySelector('#tickets-list');
 function showMessage(message, isError = false) {
   ticketsMessage.textContent = message;
   ticketsMessage.className = isError ? 'error-message' : '';
+}
+
+function formatPrice(amountCents) {
+  return `GHS ${(amountCents / 100).toFixed(2)}`;
 }
 
 function createBookingCard(booking) {
@@ -27,10 +37,48 @@ function createBookingCard(booking) {
   const amount = Number(booking.totalCents);
 
   total.textContent = Number.isFinite(amount)
-    ? `Total: GHS ${(amount / 100).toFixed(2)}`
+    ? `Total: ${formatPrice(amount)}`
     : 'Total: Not available';
 
   card.append(reference, status, quantity, total);
+
+  if (booking.status === 'paid' || booking.status === 'pending') {
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.className = 'button';
+    cancelButton.textContent = 'Cancel booking';
+
+    cancelButton.addEventListener('click', async () => {
+      cancelButton.disabled = true;
+      showMessage('Calculating your refund...');
+
+      try {
+        const preview = await getRefundPreview(booking.reference);
+
+        const refundAmount = Number(preview.refundAmountCents);
+
+        const message = preview.status === 'pending'
+          ? 'This booking is unpaid. Cancelling it will release the reserved tickets. No refund will be issued.'
+          : `Your estimated refund is ${formatPrice(refundAmount)}. Do you want to cancel this booking?`;
+
+        if (!window.confirm(message)) {
+          cancelButton.disabled = false;
+          showMessage('Cancellation was not completed.');
+          return;
+        }
+
+        await cancelBooking(booking.reference);
+
+        showMessage('Your booking has been cancelled successfully.');
+        await loadTickets();
+      } catch (error) {
+        showMessage(error.message || 'Could not cancel this booking.', true);
+        cancelButton.disabled = false;
+      }
+    });
+
+    card.appendChild(cancelButton);
+  }
 
   return card;
 }
