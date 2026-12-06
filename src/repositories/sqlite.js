@@ -48,6 +48,7 @@ function toBooking(row) {
     ...(row.paid_at && { paidAt: row.paid_at }),
     ...(row.cancelled_at && { cancelledAt: row.cancelled_at }),
     ...(row.refunded_at && { refundedAt: row.refunded_at }),
+    ...(row.checked_in_at && {checkedInAt: row.checked_in_at}),
   };
 }
 
@@ -419,6 +420,25 @@ export function createSQLiteRepository(db) {
     async updateBookingIfStatus(reference, expectedStatus, changes) {
       return saveBooking(reference, expectedStatus, changes);
     },
+
+    async checkInBooking(reference, checkedInAt) {
+      const result = db.prepare(`
+        UPDATE bookings
+        SET status = 'checked_in',
+        checked_in_at = ?
+        WHERE reference = ?
+        AND status = 'paid'
+        `).run(checkedInAt, reference);
+        
+        if (result.changes === 0) {
+          return undefined;
+        }
+        
+        const row = db.prepare(
+          'SELECT * FROM bookings WHERE reference = ?'
+        ).get(reference);
+        return toBooking(row);
+      },
 
     async listExpiredPendingBookings(cutoff) {
       const rows = db.prepare(`

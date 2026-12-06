@@ -40,11 +40,15 @@ async function request(path, options = {}) {
     }
   }
 
-  if (!response.ok) {
-    throw createApiError(
+    if (!response.ok) {
+    const error = createApiError(
       data?.error?.code || 'REQUEST_FAILED',
       data?.error?.message || 'Something went wrong'
     );
+
+    error.checkedInAt = data?.error?.checkedInAt;
+
+    throw error;
   }
 
   return data;
@@ -229,4 +233,11 @@ export async function unpublishEvent(eventId) {
     `/api/events/${encodeURIComponent(eventId)}/unpublish`,
     { method: 'POST' }
   );
+}
+
+export async function checkInTicket(token, eventId) {
+  return request('/api/checkin', {
+    method: 'POST',
+    body: { token, eventId },
+  });
 }

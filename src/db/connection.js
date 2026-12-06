@@ -37,6 +37,12 @@ export function createDatabase(dbPath = 'data/ticketing.db') {
   if (!bookingColumns.some((column) => column.name === 'refunded_at')) {
     db.exec('ALTER TABLE bookings ADD COLUMN refunded_at TEXT');
   }
+  
+  bookingColumns = db.prepare('PRAGMA table_info(bookings)').all();
+
+  if (!bookingColumns.some((column) => column.name === 'checked_in_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
+  }
 
   const tableSql = db.prepare(`
     SELECT sql FROM sqlite_master
@@ -72,6 +78,7 @@ export function createDatabase(dbPath = 'data/ticketing.db') {
           cancelled_at TEXT,
           refund_amount_cents INTEGER NOT NULL DEFAULT 0,
           refunded_at TEXT,
+          checked_in_at TEXT,
           FOREIGN KEY (event_id) REFERENCES events(id),
           FOREIGN KEY (tier_id) REFERENCES ticket_tiers(id),
           FOREIGN KEY (user_id) REFERENCES users(id)
@@ -82,14 +89,14 @@ export function createDatabase(dbPath = 'data/ticketing.db') {
           event_title, tier_name, quantity,
           total_cents, user_id, status, created_at,
           charge_id, paid_at, cancelled_at,
-          refund_amount_cents, refunded_at
+          refund_amount_cents, refunded_at, checked_in_at
         )
         SELECT
           id, reference, event_id, tier_id,
           event_title, tier_name, quantity,
           total_cents, user_id, status, created_at,
           charge_id, paid_at, cancelled_at,
-          refund_amount_cents, refunded_at
+          refund_amount_cents, refunded_at, checked_in_at
         FROM bookings;
 
         DROP TABLE bookings;
@@ -109,6 +116,11 @@ export function createDatabase(dbPath = 'data/ticketing.db') {
     } finally {
       db.exec('PRAGMA foreign_keys = ON;');
     }
+  }
+    bookingColumns = db.prepare('PRAGMA table_info(bookings)').all();
+
+  if (!bookingColumns.some((column) => column.name === 'checked_in_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
   }
 
   return db;

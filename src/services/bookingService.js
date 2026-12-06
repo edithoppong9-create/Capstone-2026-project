@@ -4,6 +4,7 @@ import { newId, newReference } from '../domain/ids.js';
 import { assertTransition } from '../domain/bookingStateMachine.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
 import { createClock } from '../lib/clock.js';
+import { createTicketToken } from '../lib/ticketToken.js';
 import {
   requireQuantity,
   requireText,
@@ -91,12 +92,16 @@ export function createBookingService(
 
       return toPublicBooking(booking);
     },
-
     async listBookingsForUser(userId) {
       const actorId = requireActor(userId);
       const bookings = await repository.listBookingsForUser(actorId);
-
-      return bookings.map(toPublicBooking);
+      
+      return bookings.map((booking) => ({
+        ...toPublicBooking(booking),
+        ...(booking.status === 'paid' && {
+          ticketToken: createTicketToken(booking.reference),
+        }),
+      }));
     },
 
     async getBooking(reference, userId) {

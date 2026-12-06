@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Evently staff ticket check-in.">
+  <title>Staff Check-in | Evently</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/pages/checkin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="logo" href="./index.html">Evently</a>
+      <nav aria-label="Main navigation">
+        <a href="./index.html">Home</a>
+        <a href="./tickets.html">My Tickets</a>
+        <a href="./login.html">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Evently staff</p>
+      <h1>Ticket Check-in</h1>
+      <p>Enter a guest's signed ticket code to verify and check them in.</p>
+    </section>
+
+    <section class="events-section">
+      <h2>Verify ticket</h2>
+
+      <form id="checkin-form">
+        <label for="event-id">Event ID</label>
+        <input
+          id="event-id"
+          name="eventId"
+          type="text"
+          required
+          placeholder="Enter event ID"
+        >
+
+        <label for="ticket-token">Ticket code</label>
+        <textarea
+          id="ticket-token"
+          name="token"
+          rows="4"
+          required
+          placeholder="Paste the signed ticket code here"
+        ></textarea>
+
+        <button class="button" type="submit">
+          Check in guest
+        </button>
+      </form>
+
+      <p id="checkin-message" role="alert" aria-live="polite">
+        Staff login is required.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Evently. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>

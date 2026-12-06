@@ -105,6 +105,23 @@ export function createMemoryRepository() {
       const updated = { ...existing, ...copy(changes) };
       bookings.set(reference, updated);
       return copy(updated);
+    },    
+    
+    async checkInBooking(reference, checkedInAt) {
+      const existing = bookings.get(reference);
+
+      if (!existing || existing.status !== 'paid') {
+        return undefined;
+      }
+
+      const updated = {
+        ...existing,
+        status: 'checked_in',
+        checkedInAt,
+      };
+
+      bookings.set(reference, updated);
+      return copy(updated);
     },
 
     async listExpiredPendingBookings(cutoff) {

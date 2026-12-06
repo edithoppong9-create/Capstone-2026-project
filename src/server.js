@@ -11,6 +11,7 @@ import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
 import { createWaitlistService } from './services/waitlistService.js';
 import { createAuthService } from './services/authService.js';
+import { createCheckinService } from './services/checkinService.js';
 
 import { config } from './config.js';
 
@@ -34,6 +35,8 @@ const bookingService = createBookingService(
 
 const authService = createAuthService(repository);
 
+const checkinService = createCheckinService(repository);
+
 const router = createRouter();
 
 registerApiRoutes(
@@ -41,7 +44,8 @@ registerApiRoutes(
   eventService,
   bookingService,
   authService,
-  waitlistService
+  waitlistService,
+  checkinService
 );
 
 const server = createApp({ router });
